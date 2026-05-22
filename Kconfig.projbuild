@@ -1,0 +1,73 @@
+menu "I2S Setup"
+    menuconfig I2S0_ENABLED
+        bool "Enable I2S_NUM_0"
+        default n
+
+    if I2S0_ENABLED
+        choice I2S0_ROLE
+            prompt "I2S0 Role"
+            default I2S0_ROLE_MASTER
+            config I2S0_ROLE_MASTER
+                bool "Master"
+            config I2S0_ROLE_SLAVE
+                bool "Slave"
+        endchoice
+
+        config I2S0_BCK_IO
+            int "I2S0 BCK (BCLK) GPIO"
+            default 12
+        config I2S0_WS_IO
+            int "I2S0 WS (LRCK) GPIO"
+            default 15
+        config I2S0_DO_IO
+            int "I2S0 DOUT (Data Out) GPIO"
+            default 14
+        config I2S0_DI_IO
+            int "I2S0 DIN (Data Input) GPIO"
+            default -1
+        
+        config I2S0_RINGBUF_SIZE_KB
+            int "I2S0 Ringbuffer Total Size (KB)"
+            default 32
+        
+        config I2S0_RINGBUF_PREFETCH_KB
+            int "I2S0 Ringbuffer Prefetch Watermark (KB)"
+            default 20
+    endif
+
+    menuconfig I2S1_ENABLED
+        bool "Enable I2S_NUM_1"
+        default n
+
+    if I2S1_ENABLED
+        choice I2S1_ROLE
+            prompt "I2S1 Role"
+            default I2S1_ROLE_MASTER
+            config I2S1_ROLE_MASTER
+                bool "Master"
+            config I2S1_ROLE_SLAVE
+                bool "Slave"
+        endchoice
+
+        config I2S1_BCK_IO
+            int "I2S1 BCK (BCLK) GPIO"
+            default 26
+        config I2S1_WS_IO
+            int "I2S1 WS (LRCK) GPIO"
+            default 25
+        config I2S1_DO_IO
+            int "I2S1 DOUT (Data Out) GPIO"
+            default 22
+        config I2S1_DI_IO
+            int "I2S1 DIN (Data Input) GPIO"
+            default -1
+        
+        config I2S1_RINGBUF_SIZE_KB
+            int "I2S1 Ringbuffer Total Size (KB)"
+            default 32
+        
+        config I2S1_RINGBUF_PREFETCH_KB
+            int "I2S1 Ringbuffer Prefetch Watermark (KB)"
+            default 20
+    endif
+endmenu
