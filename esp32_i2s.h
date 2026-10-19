@@ -6,8 +6,9 @@
 #include <stdbool.h>
 #include "driver/i2s_std.h"
 
-bool i2s_init(void);
-void i2s_set_sample_rate(i2s_port_t port, uint32_t sample_rate);
-void i2s_write_pcm(i2s_port_t port, const uint8_t *data, size_t len);
+esp_err_t i2s_init(void);
+esp_err_t i2s_set_format(int port, uint32_t sample_rate, uint8_t channels);
+esp_err_t i2s_write_pcm(int port, const uint8_t* data, size_t len);
+esp_err_t i2s_set_volume(int port, uint8_t percent);
 
 #endif

@@ -1,6 +1,7 @@
 menu "I2S Setup"
     menuconfig I2S0_ENABLED
         bool "Enable I2S_NUM_0"
+        depends on SOC_I2S_SUPPORTED
         default n
 
     if I2S0_ENABLED
@@ -22,9 +23,48 @@ menu "I2S Setup"
         config I2S0_DO_IO
             int "I2S0 DOUT (Data Out) GPIO"
             default 14
-        config I2S0_DI_IO
-            int "I2S0 DIN (Data Input) GPIO"
+
+        choice I2S0_FORMAT
+            prompt "I2S0 data format"
+            default I2S0_FORMAT_PHILIPS
+            help
+                Must match the DAC or codec. Standard I2S parts (MAX98357A, PCM5102A with FMT low)
+                need Philips; left-justified parts (MAX98357B, PCM5102A with FMT high) need MSB.
+                Philips and MSB differ by one bit clock: with the wrong one every sample is shifted
+                by one bit, so loud passages distort or the whole output is noisy.
+            config I2S0_FORMAT_PHILIPS
+                bool "Philips (standard I2S)"
+            config I2S0_FORMAT_MSB
+                bool "MSB (left-justified)"
+            config I2S0_FORMAT_PCM
+                bool "PCM (short frame sync)"
+        endchoice
+
+        config I2S0_MCLK_IO
+            int "I2S0 MCLK GPIO (-1: not output)"
             default -1
+            help
+                Master clock for codecs that need one; DACs that run from the bit clock leave it at
+                -1. On ESP32 only GPIO 0, 1 and 3 can output MCLK: another pin makes i2s_init()
+                fail.
+
+        choice I2S0_MCLK_FREQ
+            prompt "I2S0 MCLK frequency"
+            depends on I2S0_MCLK_IO >= 0
+            default I2S0_MCLK_256
+            config I2S0_MCLK_256
+                bool "256 x sample rate"
+            config I2S0_MCLK_384
+                bool "384 x sample rate"
+            config I2S0_MCLK_512
+                bool "512 x sample rate"
+        endchoice
+
+        config I2S0_MCLK_MULTIPLE
+            int
+            default 384 if I2S0_MCLK_384
+            default 512 if I2S0_MCLK_512
+            default 256
         
         config I2S0_RINGBUF_SIZE_KB
             int "I2S0 Ringbuffer Total Size (KB)"
@@ -33,10 +73,16 @@ menu "I2S Setup"
         config I2S0_RINGBUF_PREFETCH_KB
             int "I2S0 Ringbuffer Prefetch Watermark (KB)"
             default 20
+            range 1 I2S0_RINGBUF_SIZE_KB
+            help
+                Playback starts once this much is buffered (20 KB is about 116 ms of 44.1 kHz
+                stereo), or when no more data arrives for one DMA duration (a sound shorter than
+                the watermark).
     endif
 
     menuconfig I2S1_ENABLED
         bool "Enable I2S_NUM_1"
+        depends on IDF_TARGET_ESP32 || IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32S31 || IDF_TARGET_ESP32P4
         default n
 
     if I2S1_ENABLED
@@ -58,9 +104,48 @@ menu "I2S Setup"
         config I2S1_DO_IO
             int "I2S1 DOUT (Data Out) GPIO"
             default 22
-        config I2S1_DI_IO
-            int "I2S1 DIN (Data Input) GPIO"
+
+        choice I2S1_FORMAT
+            prompt "I2S1 data format"
+            default I2S1_FORMAT_PHILIPS
+            help
+                Must match the DAC or codec. Standard I2S parts (MAX98357A, PCM5102A with FMT low)
+                need Philips; left-justified parts (MAX98357B, PCM5102A with FMT high) need MSB.
+                Philips and MSB differ by one bit clock: with the wrong one every sample is shifted
+                by one bit, so loud passages distort or the whole output is noisy.
+            config I2S1_FORMAT_PHILIPS
+                bool "Philips (standard I2S)"
+            config I2S1_FORMAT_MSB
+                bool "MSB (left-justified)"
+            config I2S1_FORMAT_PCM
+                bool "PCM (short frame sync)"
+        endchoice
+
+        config I2S1_MCLK_IO
+            int "I2S1 MCLK GPIO (-1: not output)"
             default -1
+            help
+                Master clock for codecs that need one; DACs that run from the bit clock leave it at
+                -1. On ESP32 only GPIO 0, 1 and 3 can output MCLK: another pin makes i2s_init()
+                fail.
+
+        choice I2S1_MCLK_FREQ
+            prompt "I2S1 MCLK frequency"
+            depends on I2S1_MCLK_IO >= 0
+            default I2S1_MCLK_256
+            config I2S1_MCLK_256
+                bool "256 x sample rate"
+            config I2S1_MCLK_384
+                bool "384 x sample rate"
+            config I2S1_MCLK_512
+                bool "512 x sample rate"
+        endchoice
+
+        config I2S1_MCLK_MULTIPLE
+            int
+            default 384 if I2S1_MCLK_384
+            default 512 if I2S1_MCLK_512
+            default 256
         
         config I2S1_RINGBUF_SIZE_KB
             int "I2S1 Ringbuffer Total Size (KB)"
@@ -69,5 +154,181 @@ menu "I2S Setup"
         config I2S1_RINGBUF_PREFETCH_KB
             int "I2S1 Ringbuffer Prefetch Watermark (KB)"
             default 20
+            range 1 I2S1_RINGBUF_SIZE_KB
+            help
+                Playback starts once this much is buffered (20 KB is about 116 ms of 44.1 kHz
+                stereo), or when no more data arrives for one DMA duration (a sound shorter than
+                the watermark).
     endif
+
+    menuconfig I2S2_ENABLED
+        bool "Enable I2S_NUM_2"
+        depends on IDF_TARGET_ESP32P4
+        default n
+
+    if I2S2_ENABLED
+        choice I2S2_ROLE
+            prompt "I2S2 Role"
+            default I2S2_ROLE_MASTER
+            config I2S2_ROLE_MASTER
+                bool "Master"
+            config I2S2_ROLE_SLAVE
+                bool "Slave"
+        endchoice
+
+        config I2S2_BCK_IO
+            int "I2S2 BCK (BCLK) GPIO"
+            default 20
+        config I2S2_WS_IO
+            int "I2S2 WS (LRCK) GPIO"
+            default 21
+        config I2S2_DO_IO
+            int "I2S2 DOUT (Data Out) GPIO"
+            default 22
+
+        choice I2S2_FORMAT
+            prompt "I2S2 data format"
+            default I2S2_FORMAT_PHILIPS
+            help
+                Must match the DAC or codec. Standard I2S parts (MAX98357A, PCM5102A with FMT low)
+                need Philips; left-justified parts (MAX98357B, PCM5102A with FMT high) need MSB.
+                Philips and MSB differ by one bit clock: with the wrong one every sample is shifted
+                by one bit, so loud passages distort or the whole output is noisy.
+            config I2S2_FORMAT_PHILIPS
+                bool "Philips (standard I2S)"
+            config I2S2_FORMAT_MSB
+                bool "MSB (left-justified)"
+            config I2S2_FORMAT_PCM
+                bool "PCM (short frame sync)"
+        endchoice
+
+        config I2S2_MCLK_IO
+            int "I2S2 MCLK GPIO (-1: not output)"
+            default -1
+            help
+                Master clock for codecs that need one; DACs that run from the bit clock leave it at
+                -1. On ESP32 only GPIO 0, 1 and 3 can output MCLK: another pin makes i2s_init()
+                fail.
+
+        choice I2S2_MCLK_FREQ
+            prompt "I2S2 MCLK frequency"
+            depends on I2S2_MCLK_IO >= 0
+            default I2S2_MCLK_256
+            config I2S2_MCLK_256
+                bool "256 x sample rate"
+            config I2S2_MCLK_384
+                bool "384 x sample rate"
+            config I2S2_MCLK_512
+                bool "512 x sample rate"
+        endchoice
+
+        config I2S2_MCLK_MULTIPLE
+            int
+            default 384 if I2S2_MCLK_384
+            default 512 if I2S2_MCLK_512
+            default 256
+        
+        config I2S2_RINGBUF_SIZE_KB
+            int "I2S2 Ringbuffer Total Size (KB)"
+            default 32
+        
+        config I2S2_RINGBUF_PREFETCH_KB
+            int "I2S2 Ringbuffer Prefetch Watermark (KB)"
+            default 20
+            range 1 I2S2_RINGBUF_SIZE_KB
+            help
+                Playback starts once this much is buffered (20 KB is about 116 ms of 44.1 kHz
+                stereo), or when no more data arrives for one DMA duration (a sound shorter than
+                the watermark).
+    endif
+
+    menu "Playback Task and DMA"
+        depends on I2S_PORT_COUNT > 0
+
+        config I2S_TASK_STACK_SIZE
+            int "Playback task stack size (bytes)"
+            range 2048 16384
+            default 4096
+
+        config I2S_TASK_PRIORITY
+            int "Playback task priority"
+            range 1 24
+            default 22
+
+        choice I2S_TASK_CORE
+            prompt "Playback task core"
+            default I2S_TASK_CORE_1 if FREERTOS_NUMBER_OF_CORES > 1
+            default I2S_TASK_CORE_0
+            config I2S_TASK_CORE_0
+                bool "Core 0"
+            config I2S_TASK_CORE_1
+                bool "Core 1"
+                depends on FREERTOS_NUMBER_OF_CORES > 1
+            config I2S_TASK_NO_AFFINITY
+                bool "No affinity"
+        endchoice
+
+        config I2S_TASK_CORE_ID
+            int
+            default 1 if I2S_TASK_CORE_1
+            default -1 if I2S_TASK_NO_AFFINITY
+            default 0
+
+        config I2S_WRITE_CHUNK_BYTES
+            int "Max bytes per channel write"
+            range 64 16384
+            default 1440
+            help
+                Must be a multiple of 4 (one 16-bit stereo frame).
+
+        config I2S_DMA_DESC_NUM
+            int "DMA descriptor count"
+            range 2 64
+            default 6
+
+        config I2S_DMA_FRAME_NUM
+            int "DMA frames per descriptor"
+            range 8 1023
+            default 1023
+            help
+                One frame is 4 bytes (16-bit stereo); a descriptor holds at most 4092 bytes.
+                The DMA buffers (descriptors x frames / sample rate, about 139 ms with the
+                defaults at 44.1 kHz) also set how long the ringbuffer may stay empty: after that
+                the DAC has run out, playback suspends and waits for the prefetch watermark again.
+    endmenu
+
+    menu "Volume"
+        depends on I2S_PORT_COUNT > 0
+
+        config I2S_VOLUME_DEFAULT
+            int "Volume at start (%)"
+            range 0 100
+            default 100
+
+        choice I2S_VOLUME_CURVE
+            prompt "Volume curve"
+            default I2S_VOLUME_CURVE_LOG
+            config I2S_VOLUME_CURVE_LOG
+                bool "Logarithmic (dB)"
+            config I2S_VOLUME_CURVE_LINEAR
+                bool "Linear amplitude"
+        endchoice
+
+        config I2S_VOLUME_RANGE_DB
+            int "Attenuation at 1% (dB)"
+            depends on I2S_VOLUME_CURVE_LOG
+            range 20 90
+            default 48
+            help
+                Gain in dB is -RANGE * (100 - volume) / 100; 0% mutes.
+    endmenu
+
+    config I2S_PORT_COUNT
+        int
+        default 3 if I2S2_ENABLED
+        default 2 if I2S1_ENABLED
+        default 1 if I2S0_ENABLED
+        default 0
+        help
+            Size of the port table: highest enabled port number + 1.
 endmenu
